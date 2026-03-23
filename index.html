@@ -1,0 +1,1619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>RePath Life — Your AI Coach</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=Nunito:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+/* ============================================================
+   TOKENS & RESET
+   ============================================================ */
+:root {
+  --sage:        #4A6741;
+  --sage-mid:    #6B9464;
+  --sage-light:  #A8C5A0;
+  --sage-pale:   #EAF2E8;
+  --sage-xpale:  #F4F8F3;
+  --ivory:       #FAF8F3;
+  --ivory-warm:  #F5F1E8;
+  --clay:        #B5714A;
+  --clay-pale:   #F5EBE4;
+  --ink:         #1E2420;
+  --ink-mid:     #3D4840;
+  --ink-soft:    #6B7568;
+  --ink-faint:   #9BA59A;
+  --border:      #DFE8DC;
+  --border-dark: #C5D4C0;
+  --white:       #FFFFFF;
+  --shadow-soft: 0 4px 24px rgba(30,36,32,0.06);
+  --shadow-card: 0 8px 40px rgba(30,36,32,0.10);
+  --r-sm: 12px;
+  --r-md: 18px;
+  --r-lg: 28px;
+  --r-xl: 40px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { height: 100%; font-size: 16px; }
+body {
+  height: 100%;
+  font-family: 'Nunito', sans-serif;
+  background: var(--ivory);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+/* ============================================================
+   BACKGROUND — living grain texture
+   ============================================================ */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 60% at 20% 10%, rgba(74,103,65,0.07) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 80% at 85% 80%, rgba(181,113,74,0.05) 0%, transparent 60%),
+    radial-gradient(ellipse 100% 100% at 50% 50%, rgba(250,248,243,1) 0%, rgba(234,242,232,0.4) 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ============================================================
+   LAYOUT — APP SHELL
+   ============================================================ */
+#app {
+  position: relative;
+  z-index: 1;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+/* ============================================================
+   SCREENS
+   ============================================================ */
+.screen {
+  display: none;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+.screen.active { display: flex; }
+
+/* ============================================================
+   SCREEN 1 — WELCOME
+   ============================================================ */
+#screen-welcome {
+  align-items: center;
+  justify-content: center;
+  padding: 48px 32px;
+  text-align: center;
+}
+
+.welcome-orb {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, var(--sage-mid), var(--sage));
+  margin: 0 auto 32px;
+  position: relative;
+  animation: orbFloat 4s ease-in-out infinite;
+  box-shadow: 0 0 0 0 rgba(74,103,65,0.3);
+}
+.welcome-orb::after {
+  content: '';
+  position: absolute;
+  inset: -12px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(74,103,65,0.2);
+  animation: orbPulse 3s ease-in-out infinite;
+}
+.welcome-orb::before {
+  content: '';
+  position: absolute;
+  inset: -24px;
+  border-radius: 50%;
+  border: 1px solid rgba(74,103,65,0.1);
+  animation: orbPulse 3s ease-in-out infinite 0.5s;
+}
+
+@keyframes orbFloat {
+  0%,100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+@keyframes orbPulse {
+  0%,100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.08); opacity: 0.6; }
+}
+
+.welcome-eyebrow {
+  font-family: 'Nunito', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sage-mid);
+  margin-bottom: 14px;
+}
+
+.welcome-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(36px, 8vw, 52px);
+  font-weight: 500;
+  line-height: 1.1;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+  margin-bottom: 18px;
+}
+.welcome-title em {
+  font-style: italic;
+  color: var(--sage);
+}
+
+.welcome-sub {
+  font-size: 15px;
+  color: var(--ink-soft);
+  line-height: 1.75;
+  max-width: 340px;
+  margin: 0 auto 40px;
+  font-weight: 400;
+}
+
+.btn-start {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--sage);
+  color: #fff;
+  font-family: 'Nunito', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 16px 36px;
+  border-radius: 100px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.25s;
+  letter-spacing: 0.01em;
+}
+.btn-start:hover {
+  background: var(--sage-mid);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(74,103,65,0.25);
+}
+
+.welcome-reassure {
+  margin-top: 20px;
+  font-size: 12px;
+  color: var(--ink-faint);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.welcome-reassure::before {
+  content: '🔒';
+  font-size: 11px;
+}
+
+/* ============================================================
+   SCREEN 2 — ONBOARDING
+   ============================================================ */
+#screen-onboarding {
+  padding: 0;
+}
+
+.onboard-header {
+  padding: 52px 28px 24px;
+  flex-shrink: 0;
+}
+
+.progress-track {
+  height: 3px;
+  background: var(--border);
+  border-radius: 2px;
+  margin-bottom: 28px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--sage), var(--sage-mid));
+  border-radius: 2px;
+  transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+}
+
+.step-counter {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sage-mid);
+  margin-bottom: 10px;
+}
+
+.step-question {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(24px, 6vw, 32px);
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.step-question em { font-style: italic; color: var(--sage); }
+
+.step-hint {
+  font-size: 13px;
+  color: var(--ink-faint);
+  margin-top: 8px;
+  line-height: 1.5;
+}
+
+.onboard-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 28px 20px;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Option cards */
+.option-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.option-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  background: var(--white);
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-md);
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: left;
+  width: 100%;
+  font-family: 'Nunito', sans-serif;
+}
+.option-card:hover {
+  border-color: var(--sage-light);
+  background: var(--sage-xpale);
+}
+.option-card.selected {
+  border-color: var(--sage);
+  background: var(--sage-pale);
+}
+.option-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--border-dark);
+  flex-shrink: 0;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.option-card.selected .option-dot {
+  background: var(--sage);
+  border-color: var(--sage);
+}
+.option-card.selected .option-dot::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: #fff;
+  border-radius: 50%;
+}
+.option-label {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-mid);
+  line-height: 1.4;
+}
+.option-card.selected .option-label { color: var(--sage); font-weight: 600; }
+
+/* Text input step */
+.text-input-wrap textarea {
+  width: 100%;
+  min-height: 120px;
+  padding: 16px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-md);
+  font-family: 'Nunito', sans-serif;
+  font-size: 15px;
+  color: var(--ink);
+  background: var(--white);
+  resize: none;
+  outline: none;
+  line-height: 1.65;
+  transition: border-color 0.2s;
+}
+.text-input-wrap textarea:focus { border-color: var(--sage); }
+.text-input-wrap textarea::placeholder { color: var(--ink-faint); }
+
+.onboard-footer {
+  padding: 16px 28px 32px;
+  flex-shrink: 0;
+}
+
+.btn-next {
+  width: 100%;
+  padding: 15px;
+  background: var(--sage);
+  color: #fff;
+  font-family: 'Nunito', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  border: none;
+  border-radius: 100px;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.01em;
+}
+.btn-next:hover:not(:disabled) {
+  background: var(--sage-mid);
+  transform: translateY(-1px);
+}
+.btn-next:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.btn-back {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: none;
+  color: var(--ink-faint);
+  font-size: 13px;
+  cursor: pointer;
+  font-family: 'Nunito', sans-serif;
+  padding: 8px 0;
+  margin-bottom: 10px;
+  transition: color 0.2s;
+}
+.btn-back:hover { color: var(--ink-soft); }
+
+/* ============================================================
+   SCREEN 3 — PROCESSING (breathing animation)
+   ============================================================ */
+#screen-processing {
+  align-items: center;
+  justify-content: center;
+  padding: 48px 32px;
+  text-align: center;
+}
+
+.breath-container {
+  width: 160px;
+  height: 160px;
+  margin: 0 auto 36px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.breath-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 1.5px solid var(--sage-light);
+}
+.breath-ring:nth-child(1) {
+  width: 160px; height: 160px;
+  animation: breathe 3.5s ease-in-out infinite;
+}
+.breath-ring:nth-child(2) {
+  width: 120px; height: 120px;
+  animation: breathe 3.5s ease-in-out infinite 0.4s;
+  border-color: var(--sage-mid);
+  opacity: 0.7;
+}
+.breath-ring:nth-child(3) {
+  width: 80px; height: 80px;
+  animation: breathe 3.5s ease-in-out infinite 0.8s;
+  border-color: var(--sage);
+  opacity: 0.5;
+}
+.breath-core {
+  width: 44px;
+  height: 44px;
+  background: radial-gradient(circle at 35% 35%, var(--sage-mid), var(--sage));
+  border-radius: 50%;
+  animation: coreBreath 3.5s ease-in-out infinite;
+  z-index: 1;
+}
+
+@keyframes breathe {
+  0%,100% { transform: scale(1); opacity: 0.6; }
+  50% { transform: scale(1.12); opacity: 1; }
+}
+@keyframes coreBreath {
+  0%,100% { transform: scale(1); }
+  50% { transform: scale(1.15); }
+}
+
+.processing-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 28px;
+  font-weight: 500;
+  color: var(--ink);
+  margin-bottom: 10px;
+  letter-spacing: -0.01em;
+}
+.processing-sub {
+  font-size: 14px;
+  color: var(--ink-faint);
+  line-height: 1.6;
+}
+
+.processing-steps {
+  margin-top: 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 280px;
+  text-align: left;
+}
+.proc-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--ink-faint);
+  transition: color 0.4s;
+}
+.proc-step.done { color: var(--sage); }
+.proc-step.active { color: var(--ink-soft); }
+.proc-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--border);
+  flex-shrink: 0;
+  transition: background 0.4s;
+}
+.proc-step.done .proc-dot { background: var(--sage); }
+.proc-step.active .proc-dot { background: var(--sage-mid); animation: dotPulse 1s ease-in-out infinite; }
+@keyframes dotPulse { 0%,100%{opacity:1}50%{opacity:0.3} }
+
+/* ============================================================
+   SCREEN 4 — CHAT (main app)
+   ============================================================ */
+#screen-chat {
+  background: var(--ivory);
+}
+
+/* Top bar */
+.chat-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(250,248,243,0.9);
+  backdrop-filter: blur(12px);
+  flex-shrink: 0;
+}
+
+.coach-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.coach-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, var(--sage-mid), var(--sage));
+  position: relative;
+  flex-shrink: 0;
+}
+.coach-avatar::after {
+  content: '';
+  position: absolute;
+  bottom: 1px;
+  right: 1px;
+  width: 10px;
+  height: 10px;
+  background: #4CAF50;
+  border-radius: 50%;
+  border: 2px solid var(--ivory);
+}
+
+.coach-name {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--ink);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.coach-status {
+  font-size: 11px;
+  color: var(--sage-mid);
+  font-weight: 600;
+}
+
+.topbar-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.topbar-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+  background: var(--white);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-soft);
+  transition: all 0.2s;
+  font-size: 15px;
+}
+.topbar-btn:hover {
+  border-color: var(--sage-light);
+  color: var(--sage);
+}
+
+/* Plan pill */
+.plan-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  background: var(--sage-pale);
+  border-bottom: 1px solid var(--sage-pale);
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.plan-pill:hover { background: var(--border); }
+.plan-pill-dot {
+  width: 6px; height: 6px;
+  background: var(--sage-mid);
+  border-radius: 50%;
+}
+.plan-pill-text {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sage);
+  flex: 1;
+}
+.plan-pill-arrow { font-size: 11px; color: var(--sage-light); }
+
+/* Chat messages */
+.chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Message bubbles */
+.msg {
+  display: flex;
+  gap: 10px;
+  animation: msgIn 0.35s cubic-bezier(0.4,0,0.2,1) forwards;
+  opacity: 0;
+}
+@keyframes msgIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.msg.user { flex-direction: row-reverse; }
+
+.msg-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.msg-avatar.coach {
+  background: radial-gradient(circle at 35% 35%, var(--sage-mid), var(--sage));
+}
+.msg-avatar.user {
+  background: linear-gradient(135deg, var(--clay), #C8855A);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.msg-bubble {
+  max-width: 78%;
+  padding: 13px 16px;
+  border-radius: 18px;
+  font-size: 14.5px;
+  line-height: 1.65;
+  font-weight: 400;
+}
+
+.msg.coach .msg-bubble {
+  background: var(--white);
+  color: var(--ink-mid);
+  border-radius: 4px 18px 18px 18px;
+  box-shadow: var(--shadow-soft);
+  border: 1px solid var(--border);
+}
+
+.msg.user .msg-bubble {
+  background: var(--sage);
+  color: #fff;
+  border-radius: 18px 4px 18px 18px;
+}
+
+.msg-time {
+  font-size: 10px;
+  color: var(--ink-faint);
+  margin-top: 4px;
+  padding: 0 4px;
+}
+.msg.user .msg-time { text-align: right; }
+
+/* Typing indicator */
+.typing-indicator {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+}
+.typing-bubble {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 4px 18px 18px 18px;
+  padding: 14px 18px;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  box-shadow: var(--shadow-soft);
+}
+.typing-dot {
+  width: 7px; height: 7px;
+  background: var(--sage-light);
+  border-radius: 50%;
+  animation: typingBounce 1.2s ease-in-out infinite;
+}
+.typing-dot:nth-child(2) { animation-delay: 0.15s; }
+.typing-dot:nth-child(3) { animation-delay: 0.3s; }
+@keyframes typingBounce {
+  0%,60%,100% { transform: translateY(0); background: var(--sage-light); }
+  30% { transform: translateY(-6px); background: var(--sage-mid); }
+}
+
+/* Chat input */
+.chat-input-area {
+  padding: 12px 16px 24px;
+  border-top: 1px solid var(--border);
+  background: rgba(250,248,243,0.95);
+  backdrop-filter: blur(12px);
+  flex-shrink: 0;
+}
+
+.input-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  background: var(--white);
+  border: 1.5px solid var(--border);
+  border-radius: 24px;
+  padding: 8px 8px 8px 16px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.input-row:focus-within {
+  border-color: var(--sage-light);
+  box-shadow: 0 0 0 3px rgba(74,103,65,0.08);
+}
+
+#chatInput {
+  flex: 1;
+  border: none;
+  outline: none;
+  font-family: 'Nunito', sans-serif;
+  font-size: 14.5px;
+  color: var(--ink);
+  background: transparent;
+  resize: none;
+  max-height: 120px;
+  line-height: 1.5;
+  padding: 4px 0;
+}
+#chatInput::placeholder { color: var(--ink-faint); }
+
+.send-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--sage);
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+.send-btn:hover { background: var(--sage-mid); transform: scale(1.05); }
+.send-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+.send-btn svg { width: 16px; height: 16px; stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.input-hint {
+  font-size: 11px;
+  color: var(--ink-faint);
+  text-align: center;
+  margin-top: 8px;
+}
+
+/* ============================================================
+   SCREEN 5 — ACTION PLAN
+   ============================================================ */
+#screen-plan {
+  background: var(--ivory);
+}
+
+.plan-header {
+  padding: 52px 24px 24px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.plan-back {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink-faint);
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: 'Nunito', sans-serif;
+  margin-bottom: 16px;
+  transition: color 0.2s;
+}
+.plan-back:hover { color: var(--sage); }
+
+.plan-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 30px;
+  font-weight: 500;
+  color: var(--ink);
+  margin-bottom: 6px;
+  letter-spacing: -0.01em;
+}
+.plan-title em { font-style: italic; color: var(--sage); }
+
+.plan-meta {
+  font-size: 12px;
+  color: var(--ink-faint);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.plan-meta span {
+  background: var(--sage-pale);
+  color: var(--sage);
+  padding: 3px 10px;
+  border-radius: 100px;
+  font-weight: 600;
+  font-size: 11px;
+}
+
+.plan-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 24px 40px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.plan-week {
+  margin-bottom: 28px;
+}
+.plan-week-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sage-mid);
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.plan-week-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.plan-task {
+  display: flex;
+  gap: 14px;
+  padding: 14px 16px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.plan-task:hover { border-color: var(--sage-light); }
+.plan-task.done { opacity: 0.55; }
+
+.task-check {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--border-dark);
+  flex-shrink: 0;
+  margin-top: 1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+.plan-task.done .task-check {
+  background: var(--sage);
+  border-color: var(--sage);
+}
+.task-check-inner {
+  display: none;
+  color: #fff;
+  font-size: 12px;
+}
+.plan-task.done .task-check-inner { display: block; }
+
+.task-content { flex: 1; }
+.task-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 3px;
+  line-height: 1.4;
+}
+.task-desc {
+  font-size: 12px;
+  color: var(--ink-soft);
+  line-height: 1.5;
+}
+.task-pillar {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 100px;
+  flex-shrink: 0;
+  align-self: flex-start;
+  margin-top: 2px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.pillar-career { background: #E8F4FE; color: #1976D2; }
+.pillar-finance { background: #FEF3E8; color: #E65100; }
+.pillar-mindset { background: var(--sage-pale); color: var(--sage); }
+
+/* Progress ring */
+.progress-ring-wrap {
+  text-align: center;
+  padding: 24px 0 16px;
+}
+.progress-ring-svg { transform: rotate(-90deg); }
+.ring-bg { fill: none; stroke: var(--border); }
+.ring-fill { fill: none; stroke: var(--sage); stroke-linecap: round; transition: stroke-dashoffset 1s ease; }
+.ring-label {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--ink);
+  margin-top: -8px;
+}
+.ring-sub { font-size: 11px; color: var(--ink-faint); }
+
+/* ============================================================
+   UTILITY
+   ============================================================ */
+.hidden { display: none !important; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* Smooth transition between screens */
+.screen { animation: screenIn 0.4s ease forwards; }
+@keyframes screenIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* ============================================================
+   MEDIA
+   ============================================================ */
+@media (min-width: 521px) {
+  #app {
+    box-shadow: 0 0 80px rgba(0,0,0,0.08);
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+  }
+  body { background: var(--ivory-warm); }
+}
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ═══════════════════════════════════════════
+       SCREEN 1: WELCOME
+  ═══════════════════════════════════════════ -->
+  <div id="screen-welcome" class="screen active">
+    <div class="welcome-orb"></div>
+    <p class="welcome-eyebrow">RePath Life · AI Coach</p>
+    <h1 class="welcome-title">You don't need<br>all the answers.<br>Just a <em>path.</em></h1>
+    <p class="welcome-sub">Your personal AI coach for rebuilding after job loss, burnout, or any major life shift. Calm, private, and always available.</p>
+    <button class="btn-start" onclick="goToOnboarding()">
+      Begin your session
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <p class="welcome-reassure">Private & confidential · No account needed</p>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       SCREEN 2: ONBOARDING
+  ═══════════════════════════════════════════ -->
+  <div id="screen-onboarding" class="screen">
+    <div class="onboard-header">
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill" style="width:20%"></div>
+      </div>
+      <p class="step-counter" id="stepCounter">Step 1 of 5</p>
+      <h2 class="step-question" id="stepQuestion"></h2>
+      <p class="step-hint" id="stepHint"></p>
+    </div>
+
+    <div class="onboard-body" id="onboardBody"></div>
+
+    <div class="onboard-footer">
+      <button class="btn-back" id="btnBack" onclick="prevStep()">
+        ← Back
+      </button>
+      <button class="btn-next" id="btnNext" onclick="nextStep()" disabled>
+        Continue
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       SCREEN 3: PROCESSING
+  ═══════════════════════════════════════════ -->
+  <div id="screen-processing" class="screen">
+    <div class="breath-container">
+      <div class="breath-ring"></div>
+      <div class="breath-ring"></div>
+      <div class="breath-ring"></div>
+      <div class="breath-core"></div>
+    </div>
+    <h2 class="processing-title">Reading your situation…</h2>
+    <p class="processing-sub">Path is preparing your personalised space.<br>Take a breath.</p>
+    <div class="processing-steps">
+      <div class="proc-step active" id="proc1"><div class="proc-dot"></div>Understanding your situation</div>
+      <div class="proc-step" id="proc2"><div class="proc-dot"></div>Mapping your priorities</div>
+      <div class="proc-step" id="proc3"><div class="proc-dot"></div>Building your 30-day plan</div>
+      <div class="proc-step" id="proc4"><div class="proc-dot"></div>Opening your coaching space</div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       SCREEN 4: CHAT
+  ═══════════════════════════════════════════ -->
+  <div id="screen-chat" class="screen">
+    <div class="chat-topbar">
+      <div class="coach-identity">
+        <div class="coach-avatar"></div>
+        <div>
+          <div class="coach-name">Path</div>
+          <div class="coach-status">● Your RePath coach · Online</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="topbar-btn" onclick="showPlan()" title="View action plan">📋</button>
+        <button class="topbar-btn" onclick="resetApp()" title="New session">↺</button>
+      </div>
+    </div>
+
+    <div class="plan-pill" onclick="showPlan()">
+      <div class="plan-pill-dot"></div>
+      <span class="plan-pill-text">Your 30-day action plan is ready → tap to view</span>
+      <span class="plan-pill-arrow">›</span>
+    </div>
+
+    <div class="chat-messages" id="chatMessages"></div>
+
+    <div class="chat-input-area">
+      <div class="input-row">
+        <textarea
+          id="chatInput"
+          rows="1"
+          placeholder="Share what's on your mind…"
+          onkeydown="handleKey(event)"
+          oninput="autoResize(this)"
+        ></textarea>
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+          <svg viewBox="0 0 24 24"><path d="M22 2L11 13M22 2L15 22l-4-9-9-4 20-7z"/></svg>
+        </button>
+      </div>
+      <p class="input-hint">Path remembers your full conversation · Everything stays private</p>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       SCREEN 5: ACTION PLAN
+  ═══════════════════════════════════════════ -->
+  <div id="screen-plan" class="screen">
+    <div class="plan-header">
+      <button class="plan-back" onclick="showChat()">← Back to coach</button>
+      <h2 class="plan-title">Your <em>30-day</em><br>rebuild plan</h2>
+      <div class="plan-meta">
+        <span id="planPillarBadge">Loading…</span>
+        Generated by Path · Personalised for you
+      </div>
+    </div>
+    <div class="plan-body" id="planBody">
+      <div class="progress-ring-wrap">
+        <svg class="progress-ring-svg" width="80" height="80" viewBox="0 0 80 80">
+          <circle class="ring-bg" cx="40" cy="40" r="34" stroke-width="6"/>
+          <circle class="ring-fill" id="ringFill" cx="40" cy="40" r="34" stroke-width="6"
+            stroke-dasharray="213.6" stroke-dashoffset="213.6"/>
+        </svg>
+        <p class="ring-label" id="ringLabel">0%</p>
+        <p class="ring-sub">tasks complete</p>
+      </div>
+      <div id="planTasksContainer"></div>
+    </div>
+  </div>
+
+</div><!-- #app -->
+
+<script>
+/* ============================================================
+   STATE
+   ============================================================ */
+const state = {
+  currentScreen: 'welcome',
+  currentStep: 0,
+  answers: {},
+  userName: '',
+  messages: [],
+  plan: [],
+  tasksCompleted: 0,
+  isThinking: false
+};
+
+/* ============================================================
+   ONBOARDING STEPS
+   ============================================================ */
+const STEPS = [
+  {
+    key: 'situation',
+    question: 'What brought you here <em>today?</em>',
+    hint: 'Choose the closest description — there\'s no wrong answer.',
+    type: 'options',
+    options: [
+      'I just lost my job or was laid off',
+      'I burned out and left my job',
+      'I\'m employed but completely lost direction',
+      'I\'m going through a major career pivot',
+      'I finished school and don\'t know what\'s next',
+      'Something else happened — I\'ll explain'
+    ]
+  },
+  {
+    key: 'feeling',
+    question: 'How does it feel <em>day to day?</em>',
+    hint: 'Pick what resonates most right now.',
+    type: 'options',
+    options: [
+      'Anxious — I can\'t stop worrying',
+      'Numb — I\'ve stopped caring about things',
+      'Frustrated — I know what I want but nothing works',
+      'Lost — I don\'t even know what I want',
+      'Pressured — money stress is the biggest thing',
+      'Hopeful but stuck — ready to move, don\'t know how'
+    ]
+  },
+  {
+    key: 'priority',
+    question: 'What matters <em>most</em> to solve first?',
+    hint: 'Be honest — there\'s no right answer here.',
+    type: 'options',
+    options: [
+      'Finding a clear career direction',
+      'Getting financial stability',
+      'Quieting the self-doubt and overthinking',
+      'All three feel equally urgent',
+      'Just someone to talk this through with'
+    ]
+  },
+  {
+    key: 'tried',
+    question: 'What have you <em>already tried?</em>',
+    hint: 'Knowing this helps Path avoid repeating what hasn\'t worked.',
+    type: 'options',
+    options: [
+      'Nothing yet — this is my first step',
+      'Applied for jobs but no results',
+      'Talked to friends or family',
+      'Tried therapy or coaching',
+      'Read books / watched videos',
+      'Tried different things — nothing clicked'
+    ]
+  },
+  {
+    key: 'name',
+    question: 'What should Path <em>call you?</em>',
+    hint: 'Just your first name is fine.',
+    type: 'text',
+    placeholder: 'Type your first name…'
+  }
+];
+
+/* ============================================================
+   SCREEN NAVIGATION
+   ============================================================ */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  state.currentScreen = id;
+}
+
+function goToOnboarding() {
+  state.currentStep = 0;
+  renderStep();
+  showScreen('onboarding');
+}
+
+function showChat() { showScreen('chat'); }
+
+function showPlan() {
+  renderPlan();
+  showScreen('plan');
+}
+
+function resetApp() {
+  if (!confirm('Start a new session?')) return;
+  state.messages = [];
+  state.answers = {};
+  state.plan = [];
+  state.currentStep = 0;
+  document.getElementById('chatMessages').innerHTML = '';
+  showScreen('welcome');
+}
+
+/* ============================================================
+   ONBOARDING LOGIC
+   ============================================================ */
+function renderStep() {
+  const step = STEPS[state.currentStep];
+  const total = STEPS.length;
+  const pct = ((state.currentStep + 1) / total) * 100;
+
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('stepCounter').textContent = `Step ${state.currentStep + 1} of ${total}`;
+  document.getElementById('stepQuestion').innerHTML = step.question;
+  document.getElementById('stepHint').textContent = step.hint || '';
+  document.getElementById('btnBack').style.visibility = state.currentStep === 0 ? 'hidden' : 'visible';
+
+  const body = document.getElementById('onboardBody');
+  body.innerHTML = '';
+
+  const nextBtn = document.getElementById('btnNext');
+  nextBtn.disabled = true;
+
+  if (step.type === 'options') {
+    const list = document.createElement('div');
+    list.className = 'option-list';
+    step.options.forEach((opt, i) => {
+      const card = document.createElement('button');
+      card.className = 'option-card';
+      card.innerHTML = `<div class="option-dot"></div><span class="option-label">${opt}</span>`;
+      card.onclick = () => {
+        list.querySelectorAll('.option-card').forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected');
+        state.answers[step.key] = opt;
+        nextBtn.disabled = false;
+      };
+      // Restore selection
+      if (state.answers[step.key] === opt) {
+        card.classList.add('selected');
+        nextBtn.disabled = false;
+      }
+      list.appendChild(card);
+    });
+    body.appendChild(list);
+  } else if (step.type === 'text') {
+    const wrap = document.createElement('div');
+    wrap.className = 'text-input-wrap';
+    const ta = document.createElement('textarea');
+    ta.placeholder = step.placeholder || 'Type here…';
+    ta.value = state.answers[step.key] || '';
+    ta.oninput = () => {
+      state.answers[step.key] = ta.value.trim();
+      nextBtn.disabled = ta.value.trim().length < 1;
+    };
+    if (ta.value.trim().length > 0) nextBtn.disabled = false;
+    wrap.appendChild(ta);
+    body.appendChild(wrap);
+    setTimeout(() => ta.focus(), 100);
+  }
+}
+
+function nextStep() {
+  if (state.currentStep < STEPS.length - 1) {
+    state.currentStep++;
+    renderStep();
+  } else {
+    // Done — process
+    state.userName = state.answers['name'] || 'there';
+    startProcessing();
+  }
+}
+
+function prevStep() {
+  if (state.currentStep > 0) {
+    state.currentStep--;
+    renderStep();
+  }
+}
+
+/* ============================================================
+   PROCESSING ANIMATION
+   ============================================================ */
+function startProcessing() {
+  showScreen('processing');
+  const steps = ['proc1','proc2','proc3','proc4'];
+  let i = 0;
+
+  function advance() {
+    if (i > 0) {
+      document.getElementById(steps[i-1]).classList.remove('active');
+      document.getElementById(steps[i-1]).classList.add('done');
+    }
+    if (i < steps.length) {
+      document.getElementById(steps[i]).classList.add('active');
+      i++;
+      setTimeout(advance, 900);
+    } else {
+      // All done
+      setTimeout(() => {
+        generateInitialPlan();
+        launchChat();
+      }, 500);
+    }
+  }
+  advance();
+}
+
+/* ============================================================
+   GENERATE PLAN (via Claude API)
+   ============================================================ */
+async function generateInitialPlan() {
+  const { situation, feeling, priority } = state.answers;
+  const prompt = `You are Path, a warm and calm life coach AI inside the RePath Life app.
+
+A user named ${state.userName} has shared:
+- Situation: ${situation}
+- How they feel: ${feeling}
+- Top priority: ${priority}
+
+Generate a personalised 30-day action plan as a JSON array. Return ONLY valid JSON, no markdown, no explanation.
+
+Format:
+[
+  {
+    "week": 1,
+    "tasks": [
+      { "title": "Short action title", "desc": "One sentence explanation", "pillar": "career|finance|mindset" },
+      ...3-4 tasks per week
+    ]
+  },
+  ...4 weeks total
+]
+
+Make it specific, calm, practical, and encouraging. Not generic.`;
+
+  try {
+    const res = await fetch('/.netlify/functions/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    const text = data.content?.[0]?.text || '[]';
+    const clean = text.replace(/```json|```/g, '').trim();
+    state.plan = JSON.parse(clean);
+  } catch (e) {
+    // Fallback plan
+    state.plan = getFallbackPlan();
+  }
+}
+
+function getFallbackPlan() {
+  return [
+    { week: 1, tasks: [
+      { title: 'Write your situation honestly', desc: 'Spend 15 minutes writing where you are right now — no filter.', pillar: 'mindset' },
+      { title: 'List your last 5 wins', desc: 'Any size. This rebuilds confidence before direction.', pillar: 'mindset' },
+      { title: 'Map your monthly expenses', desc: 'Know exactly what you need to survive. Numbers reduce panic.', pillar: 'finance' },
+      { title: 'Identify 3 possible directions', desc: 'Not commitments — just options worth exploring.', pillar: 'career' }
+    ]},
+    { week: 2, tasks: [
+      { title: 'Reach out to 5 people in your network', desc: 'Not to ask for jobs — just to reconnect and share what you\'re building.', pillar: 'career' },
+      { title: 'Create a bare-bones budget', desc: 'Income target, essential costs, one cut you can make now.', pillar: 'finance' },
+      { title: 'Try one new income experiment', desc: 'Even ₦5,000 from a new source changes your mindset.', pillar: 'finance' },
+      { title: 'Daily 10-minute reflection', desc: 'Morning: one intention. Evening: one thing you did well.', pillar: 'mindset' }
+    ]},
+    { week: 3, tasks: [
+      { title: 'Research your top 2 career directions', desc: 'Talk to one person in each field. Data over assumptions.', pillar: 'career' },
+      { title: 'Apply to 3 relevant opportunities', desc: 'Quality over quantity. Personalise each one.', pillar: 'career' },
+      { title: 'Build an emergency buffer plan', desc: 'Even ₦10k saved changes how you make decisions.', pillar: 'finance' },
+      { title: 'Identify your biggest mental block', desc: 'Name the fear running the show. Write it down.', pillar: 'mindset' }
+    ]},
+    { week: 4, tasks: [
+      { title: 'Choose your primary direction', desc: 'Commit to one path for the next 90 days. Not forever — just now.', pillar: 'career' },
+      { title: 'Set 3 measurable goals for month 2', desc: 'Career, finance, mindset — one each. Specific and time-bound.', pillar: 'career' },
+      { title: 'Review and celebrate progress', desc: 'Compare where you were on day 1 to today. Write it down.', pillar: 'mindset' },
+      { title: 'Build your support system', desc: 'One person who keeps you accountable. Tell them your goals.', pillar: 'mindset' }
+    ]}
+  ];
+}
+
+/* ============================================================
+   LAUNCH CHAT
+   ============================================================ */
+async function launchChat() {
+  showScreen('chat');
+  const name = state.userName;
+  const { situation, feeling, priority } = state.answers;
+
+  const openingMsg = `Hi ${name} 🌿
+
+I've read through what you shared — thank you for being honest. That takes courage.
+
+Here's what I'm seeing: you're dealing with *${situation.toLowerCase()}*, and underneath that, things feel *${feeling.toLowerCase()}*. Your biggest priority right now is *${priority.toLowerCase()}*.
+
+That's a real place to start from. Not overwhelming — workable.
+
+I've built your personalised 30-day plan. You can tap the banner above to see it anytime.
+
+But first — tell me: what's the *one thing* weighing on you most right now? Let's start there.`;
+
+  addMessage('coach', openingMsg);
+  state.messages = [
+    {
+      role: 'user',
+      content: `My name is ${name}. My situation: ${situation}. How I feel: ${feeling}. My priority: ${priority}. What I've tried: ${state.answers.tried || 'not specified'}.`
+    },
+    {
+      role: 'assistant',
+      content: openingMsg
+    }
+  ];
+}
+
+/* ============================================================
+   CHAT FUNCTIONS
+   ============================================================ */
+function addMessage(role, text) {
+  const container = document.getElementById('chatMessages');
+  const initials = state.userName ? state.userName[0].toUpperCase() : 'Y';
+
+  const msg = document.createElement('div');
+  msg.className = `msg ${role}`;
+
+  const avatar = document.createElement('div');
+  avatar.className = `msg-avatar ${role}`;
+  if (role === 'user') avatar.textContent = initials;
+
+  const bubble = document.createElement('div');
+  bubble.className = 'msg-bubble';
+  bubble.innerHTML = text
+    .replace(/\n/g, '<br>')
+    .replace(/\*([^*]+)\*/g, '<em>$1</em>');
+
+  const time = document.createElement('div');
+  time.className = 'msg-time';
+  time.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+  const inner = document.createElement('div');
+  inner.style.maxWidth = '78%';
+  inner.appendChild(bubble);
+  inner.appendChild(time);
+
+  msg.appendChild(avatar);
+  msg.appendChild(inner);
+  container.appendChild(msg);
+  container.scrollTop = container.scrollHeight;
+}
+
+function showTyping() {
+  const container = document.getElementById('chatMessages');
+  const wrap = document.createElement('div');
+  wrap.className = 'msg coach';
+  wrap.id = 'typingWrap';
+
+  const avatar = document.createElement('div');
+  avatar.className = 'msg-avatar coach';
+
+  const indicator = document.createElement('div');
+  indicator.className = 'typing-indicator';
+  const bubble = document.createElement('div');
+  bubble.className = 'typing-bubble';
+  bubble.innerHTML = '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';
+  indicator.appendChild(bubble);
+
+  wrap.appendChild(avatar);
+  wrap.appendChild(indicator);
+  container.appendChild(wrap);
+  container.scrollTop = container.scrollHeight;
+}
+
+function hideTyping() {
+  const el = document.getElementById('typingWrap');
+  if (el) el.remove();
+}
+
+async function sendMessage() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text || state.isThinking) return;
+
+  input.value = '';
+  input.style.height = 'auto';
+  state.isThinking = true;
+  document.getElementById('sendBtn').disabled = true;
+
+  addMessage('user', text);
+  state.messages.push({ role: 'user', content: text });
+
+  showTyping();
+
+  const systemPrompt = `You are Path, the AI coach inside RePath Life — a calm, warm, deeply human coaching app.
+
+User profile:
+- Name: ${state.userName}
+- Situation: ${state.answers.situation}
+- Emotional state: ${state.answers.feeling}
+- Priority: ${state.answers.priority}
+- What they've tried: ${state.answers.tried || 'not specified'}
+
+Your personality:
+- Calm, warm, and safe — like a trusted therapist crossed with a sharp coach
+- You listen before you advise
+- You use short paragraphs (never walls of text)
+- You ask one thoughtful question at a time
+- You occasionally use *italics* for emphasis
+- You never give generic advice — always specific to this person
+- You're honest, not just reassuring
+- Keep responses to 80-120 words unless depth is genuinely needed
+- Never use bullet points — always flowing, conversational prose`;
+
+  try {
+    const res = await fetch('/.netlify/functions/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        system: systemPrompt,
+        messages: state.messages
+      })
+    });
+
+    const data = await res.json();
+    const reply = data.content?.[0]?.text || "I'm here. Take your time — tell me more.";
+
+    hideTyping();
+    addMessage('coach', reply);
+    state.messages.push({ role: 'assistant', content: reply });
+
+  } catch (e) {
+    hideTyping();
+    addMessage('coach', "I'm here with you. Something interrupted the connection briefly — but I'm listening. What were you saying?");
+  }
+
+  state.isThinking = false;
+  document.getElementById('sendBtn').disabled = false;
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+/* ============================================================
+   ACTION PLAN RENDERING
+   ============================================================ */
+function renderPlan() {
+  const container = document.getElementById('planTasksContainer');
+  container.innerHTML = '';
+
+  if (!state.plan || state.plan.length === 0) {
+    container.innerHTML = '<p style="color:var(--ink-faint);font-size:14px;text-align:center;padding:24px">Your plan is being generated…</p>';
+    return;
+  }
+
+  // Count tasks
+  let total = 0, done = 0;
+  state.plan.forEach(w => w.tasks.forEach(t => { total++; if (t.done) done++; }));
+
+  // Update ring
+  const circumference = 213.6;
+  const pct = total > 0 ? done / total : 0;
+  document.getElementById('ringFill').style.strokeDashoffset = circumference * (1 - pct);
+  document.getElementById('ringLabel').textContent = Math.round(pct * 100) + '%';
+
+  // Pillar badge
+  const pillars = { career: 0, finance: 0, mindset: 0 };
+  state.plan.forEach(w => w.tasks.forEach(t => { if (pillars[t.pillar] !== undefined) pillars[t.pillar]++; }));
+  const topPillar = Object.entries(pillars).sort((a,b) => b[1]-a[1])[0][0];
+  document.getElementById('planPillarBadge').textContent = `Focus: ${topPillar.charAt(0).toUpperCase() + topPillar.slice(1)}`;
+
+  state.plan.forEach((week, wi) => {
+    const weekDiv = document.createElement('div');
+    weekDiv.className = 'plan-week';
+
+    const label = document.createElement('div');
+    label.className = 'plan-week-label';
+    label.textContent = `Week ${week.week}`;
+    weekDiv.appendChild(label);
+
+    week.tasks.forEach((task, ti) => {
+      const taskDiv = document.createElement('div');
+      taskDiv.className = 'plan-task' + (task.done ? ' done' : '');
+      taskDiv.innerHTML = `
+        <div class="task-check"><span class="task-check-inner">✓</span></div>
+        <div class="task-content">
+          <div class="task-title">${task.title}</div>
+          <div class="task-desc">${task.desc}</div>
+        </div>
+        <div class="task-pillar pillar-${task.pillar}">${task.pillar}</div>
+      `;
+      taskDiv.onclick = () => {
+        task.done = !task.done;
+        renderPlan();
+      };
+      weekDiv.appendChild(taskDiv);
+    });
+
+    container.appendChild(weekDiv);
+  });
+}
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+document.addEventListener('DOMContentLoaded', () => {
+  showScreen('welcome');
+});
+</script>
+</body>
+</html>
