@@ -87,6 +87,92 @@ body::before {
 .screen.active { display: flex; }
 
 /* ============================================================
+   SCREEN 0 — LOGIN
+   ============================================================ */
+#screen-login {
+  align-items: center;
+  justify-content: center;
+  padding: 42px 28px;
+  text-align: center;
+}
+
+.login-card {
+  width: min(100%, 420px);
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-soft);
+  padding: 30px 24px;
+  text-align: left;
+}
+
+.login-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(30px, 8vw, 40px);
+  font-weight: 500;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+  margin-bottom: 8px;
+}
+
+.login-sub {
+  font-size: 14px;
+  color: var(--ink-soft);
+  line-height: 1.6;
+  margin-bottom: 18px;
+}
+
+.login-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sage-mid);
+  margin-bottom: 8px;
+}
+
+.login-input {
+  width: 100%;
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  padding: 13px 14px;
+  font-size: 15px;
+  font-family: 'Nunito', sans-serif;
+  color: var(--ink);
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.login-input:focus {
+  border-color: var(--sage);
+  box-shadow: 0 0 0 3px rgba(74,103,65,0.12);
+}
+
+.login-error {
+  font-size: 12px;
+  color: #B33D2D;
+  min-height: 18px;
+  margin-top: 8px;
+}
+
+.btn-login {
+  width: 100%;
+  margin-top: 12px;
+}
+
+.btn-login:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.login-note {
+  margin-top: 14px;
+  font-size: 12px;
+  color: var(--ink-faint);
+  text-align: center;
+}
+
+/* ============================================================
    SCREEN 1 — WELCOME
    ============================================================ */
 #screen-welcome {
@@ -199,6 +285,12 @@ body::before {
 .welcome-reassure::before {
   content: '🔒';
   font-size: 11px;
+}
+
+.welcome-user {
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--ink-soft);
 }
 
 /* ============================================================
@@ -957,9 +1049,31 @@ body::before {
 <div id="app">
 
   <!-- ═══════════════════════════════════════════
+       SCREEN 0: LOGIN
+  ═══════════════════════════════════════════ -->
+  <div id="screen-login" class="screen active">
+    <div class="login-card">
+      <p class="welcome-eyebrow">RePath Life · Secure Access</p>
+      <h1 class="login-title">Log in with<br>your Gmail</h1>
+      <p class="login-sub">Use your Gmail address to continue. RePath will remember your session on this device.</p>
+      <label class="login-label" for="gmailInput">Gmail address</label>
+      <input
+        id="gmailInput"
+        class="login-input"
+        type="email"
+        placeholder="yourname@gmail.com"
+        autocomplete="email"
+      />
+      <p id="loginError" class="login-error"></p>
+      <button id="btnLogin" class="btn-next btn-login" onclick="handleLogin()">Continue</button>
+      <p class="login-note">Your account is saved securely on the server.</p>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
        SCREEN 1: WELCOME
   ═══════════════════════════════════════════ -->
-  <div id="screen-welcome" class="screen active">
+  <div id="screen-welcome" class="screen">
     <div class="welcome-orb"></div>
     <p class="welcome-eyebrow">RePath Life · AI Coach</p>
     <h1 class="welcome-title">You don't need<br>all the answers.<br>Just a <em>path.</em></h1>
@@ -968,7 +1082,9 @@ body::before {
       Begin your session
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
-    <p class="welcome-reassure">Private & confidential · No account needed</p>
+    <p id="welcomeUser" class="welcome-user"></p>
+    <p class="welcome-reassure">Private & confidential · Gmail login required</p>
+    <button class="btn-back" style="margin-top:8px" onclick="switchAccount()">Use a different Gmail</button>
   </div>
 
   <!-- ═══════════════════════════════════════════
@@ -1031,6 +1147,7 @@ body::before {
       <div class="topbar-actions">
         <button class="topbar-btn" onclick="showPlan()" title="View action plan">📋</button>
         <button class="topbar-btn" onclick="resetApp()" title="New session">↺</button>
+        <button class="topbar-btn" onclick="logout()" title="Log out">⎋</button>
       </div>
     </div>
 
@@ -1092,14 +1209,23 @@ body::before {
    STATE
    ============================================================ */
 const state = {
-  currentScreen: 'welcome',
+  currentScreen: 'login',
   currentStep: 0,
   answers: {},
   userName: '',
+  userEmail: '',
+  sessionToken: '',
+  isAuthenticated: false,
   messages: [],
   plan: [],
   tasksCompleted: 0,
   isThinking: false
+};
+
+const STORAGE_KEYS = {
+  sessionToken: 'repath.sessionToken',
+  userEmail: 'repath.userEmail',
+  userName: 'repath.userName'
 };
 
 /* ============================================================
@@ -1171,6 +1297,146 @@ const STEPS = [
 ];
 
 /* ============================================================
+   AUTH
+   ============================================================ */
+function setLoginError(message) {
+  const errorEl = document.getElementById('loginError');
+  if (errorEl) errorEl.textContent = message || '';
+}
+
+function isGmail(email) {
+  return /^[^\s@]+@gmail\.com$/i.test((email || '').trim());
+}
+
+function saveSession(sessionToken, email, userName) {
+  localStorage.setItem(STORAGE_KEYS.sessionToken, sessionToken);
+  localStorage.setItem(STORAGE_KEYS.userEmail, email);
+  localStorage.setItem(STORAGE_KEYS.userName, userName);
+  state.sessionToken = sessionToken;
+  state.userEmail = email;
+  state.userName = userName;
+  state.isAuthenticated = true;
+  updateWelcomeUser();
+}
+
+function clearSession() {
+  localStorage.removeItem(STORAGE_KEYS.sessionToken);
+  localStorage.removeItem(STORAGE_KEYS.userEmail);
+  localStorage.removeItem(STORAGE_KEYS.userName);
+  state.sessionToken = '';
+  state.userEmail = '';
+  state.userName = '';
+  state.isAuthenticated = false;
+  updateWelcomeUser();
+}
+
+function updateWelcomeUser() {
+  const text = state.userEmail ? `Signed in as ${state.userEmail}` : '';
+  const el = document.getElementById('welcomeUser');
+  if (el) el.textContent = text;
+}
+
+async function handleLogin() {
+  const input = document.getElementById('gmailInput');
+  const loginBtn = document.getElementById('btnLogin');
+  const email = (input?.value || '').trim().toLowerCase();
+
+  setLoginError('');
+  if (!isGmail(email)) {
+    setLoginError('Enter a valid Gmail address (example: name@gmail.com).');
+    return;
+  }
+
+  loginBtn.disabled = true;
+  loginBtn.textContent = 'Signing in...';
+
+  try {
+    const res = await fetch('/.netlify/functions/auth-user', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'login', email })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.sessionToken) {
+      throw new Error(data.error || 'Unable to sign in.');
+    }
+
+    saveSession(data.sessionToken, data.email, data.userName || 'Friend');
+    showScreen('welcome');
+  } catch (err) {
+    setLoginError(err.message || 'Unable to sign in right now. Please try again.');
+  } finally {
+    loginBtn.disabled = false;
+    loginBtn.textContent = 'Continue';
+  }
+}
+
+async function restoreSession() {
+  const sessionToken = localStorage.getItem(STORAGE_KEYS.sessionToken);
+  const email = localStorage.getItem(STORAGE_KEYS.userEmail);
+  const userName = localStorage.getItem(STORAGE_KEYS.userName) || 'Friend';
+
+  if (!sessionToken || !email) {
+    clearSession();
+    return false;
+  }
+
+  try {
+    const res = await fetch('/.netlify/functions/auth-user', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'verify', sessionToken })
+    });
+    const data = await res.json();
+
+    if (!res.ok || !data.authenticated) {
+      clearSession();
+      return false;
+    }
+
+    saveSession(sessionToken, data.email || email, data.userName || userName);
+    return true;
+  } catch {
+    clearSession();
+    return false;
+  }
+}
+
+function switchAccount() {
+  clearSession();
+  showScreen('login');
+  setLoginError('');
+  const input = document.getElementById('gmailInput');
+  if (input) {
+    input.value = '';
+    input.focus();
+  }
+}
+
+async function logout() {
+  const sessionToken = state.sessionToken || localStorage.getItem(STORAGE_KEYS.sessionToken);
+  if (sessionToken) {
+    try {
+      await fetch('/.netlify/functions/auth-user', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'logout', sessionToken })
+      });
+    } catch (_) {
+      // Ignore network errors and still clear local state.
+    }
+  }
+
+  clearSession();
+  state.messages = [];
+  state.answers = {};
+  state.plan = [];
+  state.currentStep = 0;
+  document.getElementById('chatMessages').innerHTML = '';
+  showScreen('login');
+}
+
+/* ============================================================
    SCREEN NAVIGATION
    ============================================================ */
 function showScreen(id) {
@@ -1180,6 +1446,10 @@ function showScreen(id) {
 }
 
 function goToOnboarding() {
+  if (!state.isAuthenticated) {
+    showScreen('login');
+    return;
+  }
   state.currentStep = 0;
   renderStep();
   showScreen('onboarding');
@@ -1266,7 +1536,7 @@ function nextStep() {
     renderStep();
   } else {
     // Done — process
-    state.userName = state.answers['name'] || 'there';
+    state.userName = state.answers['name'] || state.userName || 'there';
     startProcessing();
   }
 }
@@ -1612,7 +1882,19 @@ function renderPlan() {
    BOOT
    ============================================================ */
 document.addEventListener('DOMContentLoaded', () => {
-  showScreen('welcome');
+  const gmailInput = document.getElementById('gmailInput');
+  if (gmailInput) {
+    gmailInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleLogin();
+      }
+    });
+  }
+
+  restoreSession().then((isLoggedIn) => {
+    showScreen(isLoggedIn ? 'welcome' : 'login');
+  });
 });
 </script>
 </body>
